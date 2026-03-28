@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="荷物管理">
+<meta name="theme-color" content="#185FA5">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>荷物管理・自動計算</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Hiragino Kaku Gothic ProN',Meiryo,sans-serif;background:#f5f5f0;color:#2c2c2a;min-height:100vh}
+.header{background:#fff;border-bottom:1px solid #e0ddd5;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.header h1{font-size:17px;font-weight:600}
+.header .sub{font-size:11px;color:#888780}
+.hdr-actions{display:flex;gap:6px;flex-wrap:wrap}
+
+.date-nav{background:#fff;border-bottom:1px solid #e0ddd5;padding:10px 20px;display:flex;align-items:center;justify-content:center;gap:12px}
+.date-nav button{background:none;border:1px solid #d3d1c7;border-radius:6px;padding:5px 10px;font-size:13px;cursor:pointer;color:#5f5e5a}
+.date-nav button:hover{background:#f5f5f0}
+.date-nav .today{font-size:15px;font-weight:600;color:#2c2c2a;min-width:140px;text-align:center}
+
+.summary-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:10px 20px;background:#fff;border-bottom:1px solid #e0ddd5}
+.st{background:#f5f5f0;border-radius:8px;padding:9px 6px;text-align:center}
+.st .sl{font-size:10px;color:#888780;margin-bottom:2px}
+.st .sv{font-size:17px;font-weight:600}
+.st .su{font-size:10px;color:#888780;margin-left:1px}
+.st.hl{background:#E6F1FB}.st.hl .sv{color:#185FA5}
+
+.wrap{padding:14px 20px;max-width:960px;margin:0 auto;padding-bottom:40px}
+.add-box{background:#fff;border-radius:10px;border:1px solid #e0ddd5;padding:14px;margin-bottom:12px}
+.add-box h2{font-size:13px;font-weight:600;margin-bottom:10px;color:#444441}
+.fr{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.fr+.fr{margin-top:8px}
+.fg{display:flex;flex-direction:column;gap:2px}
+.fg label{font-size:11px;color:#888780;font-weight:500}
+.fg input,.fg select,.fg textarea{border:1px solid #d3d1c7;border-radius:6px;padding:7px 9px;font-size:13px;outline:none;background:#fff;color:#2c2c2a;font-family:inherit}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:#185FA5}
+.fg input::placeholder,.fg textarea::placeholder{color:#c4c2b9}
+[data-action]{cursor:pointer}
+.b{display:inline-block;border:none;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;padding:7px 14px;transition:all .12s;text-align:center}
+.bp{background:#185FA5;color:#fff}.bp:hover{background:#0C447C}
+.bd{background:#FCEBEB;color:#A32D2D;padding:4px 9px;font-size:11px}.bd:hover{background:#F7C1C1}
+.bs{background:#E1F5EE;color:#0F6E56;padding:4px 9px;font-size:11px}.bs:hover{background:#9FE1CB}
+.bg{background:#f5f5f0;color:#5f5e5a;padding:4px 9px;font-size:11px;border:1px solid #d3d1c7}.bg:hover{background:#e0ddd5}
+.bcl{background:none;color:#A32D2D;font-size:11px;padding:4px 9px;border:1px solid #F09595;border-radius:6px;cursor:pointer}.bcl:hover{background:#FCEBEB}
+.bprint{background:#fff;color:#185FA5;font-size:11px;padding:5px 12px;border:1px solid #85B7EB;border-radius:6px;cursor:pointer}.bprint:hover{background:#E6F1FB}
+
+.calc-box{background:#fff;border-radius:10px;border:2px solid #185FA5;padding:14px;margin-bottom:12px}
+.calc-box h2{font-size:13px;font-weight:600;margin-bottom:8px;color:#185FA5}
+.cg{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.ci{background:#E6F1FB;border-radius:8px;padding:10px 6px;text-align:center}
+.ci .cl{font-size:10px;color:#185FA5;margin-bottom:2px}
+.ci .cv{font-size:20px;font-weight:700;color:#0C447C}
+.ci .cu{font-size:11px;color:#185FA5;margin-left:1px}
+.fm{background:#FAEEDA;border-radius:7px;padding:8px 10px;margin-top:8px;font-size:11px;color:#633806;line-height:1.5}
+
+.top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.top-bar .cnt{font-size:12px;color:#888780}
+
+.group{background:#fff;border-radius:10px;border:1px solid #e0ddd5;margin-bottom:8px;overflow:hidden}
+.group-head{padding:10px 14px;display:flex;justify-content:space-between;align-items:center;background:#fafaf7}
+.group-title{font-weight:600;font-size:14px;color:#185FA5}
+.group-summary{font-size:11px;color:#888780;display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:3px}
+.gs{background:#f5f5f0;padding:2px 6px;border-radius:4px;font-size:11px}
+.group-body{border-top:1px solid #e0ddd5;padding:8px 14px}
+.group-memo{font-size:12px;color:#5f5e5a;padding:4px 0 6px;line-height:1.4;white-space:pre-wrap;word-break:break-word;cursor:pointer}
+.group-memo:hover{color:#185FA5}
+.box-row{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #f0efe8;flex-wrap:wrap}
+.box-row:last-of-type{border-bottom:none}
+.box-idx{font-size:11px;color:#b4b2a9;min-width:20px}
+.box-badges{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+.badge{display:inline-block;font-size:11px;font-weight:500;padding:2px 6px;border-radius:4px}
+.bsz{background:#E6F1FB;color:#185FA5}
+.bwt{background:#FAEEDA;color:#854F0B}
+.box-actions{display:flex;gap:4px}
+.inline-form{background:#f5f5f0;border-radius:7px;padding:8px 10px;margin-top:6px}
+.edit-inline{background:#f5f5f0;border-radius:6px;padding:8px 10px;margin:4px 0}
+.empty{text-align:center;padding:28px 16px;color:#b4b2a9;font-size:13px}
+
+.confirm-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;z-index:999}
+.confirm-box{background:#fff;border-radius:10px;padding:20px 24px;max-width:300px;width:90%;text-align:center}
+.confirm-box p{font-size:14px;color:#2c2c2a;margin-bottom:14px;line-height:1.5}
+.confirm-btns{display:flex;gap:8px;justify-content:center}
+.confirm-btns button{flex:1;padding:9px 0;border:none;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer}
+.confirm-cancel{background:#f5f5f0;color:#5f5e5a;border:1px solid #d3d1c7!important}
+.confirm-ok{background:#A32D2D;color:#fff}
+
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#2c2c2a;color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;z-index:998;opacity:0;transition:opacity .3s}
+.toast.show{opacity:1}
+
+@media print{
+  .header,.date-nav,.add-box,.top-bar,.box-actions,.group-actions,.hdr-actions,[data-action="add-box-to"],[data-action="edit-memo"],.confirm-overlay,.toast{display:none!important}
+  body{background:#fff}
+  .wrap{padding:0}
+  .summary-bar{border:1px solid #ccc;margin-bottom:10px}
+  .calc-box{border:1px solid #185FA5}
+  .group{break-inside:avoid;border:1px solid #ccc;margin-bottom:8px}
+  .group-head{background:#f5f5f0!important}
+  .print-header{display:block!important;text-align:center;padding:10px 0;border-bottom:1px solid #ccc;margin-bottom:10px}
+  .print-header h2{font-size:16px;font-weight:600}
+  .print-header p{font-size:12px;color:#888}
+}
+.print-header{display:none}
+
+@media(max-width:600px){
+  .summary-bar,.cg{grid-template-columns:repeat(3,1fr)}
+  .fr{flex-direction:column}
+  .fg{min-width:0!important;width:100%}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div><h1>荷物管理・自動計算</h1><div class="sub">西濃運輸 積み上げサイズ自動算出</div></div>
+  <div class="hdr-actions">
+    <button class="bprint" id="printBtn">印刷</button>
+  </div>
+</div>
+
+<div class="date-nav">
+  <button id="prevDate">◀</button>
+  <div class="today" id="dateLabel"></div>
+  <button id="nextDate">▶</button>
+</div>
+
+<div class="summary-bar">
+  <div class="st"><div class="sl">個数</div><div class="sv"><span id="sC">0</span><span class="su">個</span></div></div>
+  <div class="st hl"><div class="sl">総重量</div><div class="sv"><span id="sW">0</span><span class="su">kg</span></div></div>
+  <div class="st"><div class="sl">縦</div><div class="sv"><span id="sH">0</span><span class="su">cm</span></div></div>
+  <div class="st"><div class="sl">横</div><div class="sv"><span id="sWd">0</span><span class="su">cm</span></div></div>
+  <div class="st"><div class="sl">高さ</div><div class="sv"><span id="sD">0</span><span class="su">cm</span></div></div>
+</div>
+
+<div class="wrap">
+  <div class="print-header"><h2>出荷一覧</h2><p id="printDate"></p></div>
+
+  <div class="add-box">
+    <h2>商品を追加</h2>
+    <div class="fr">
+      <div class="fg" style="flex:1.5;min-width:110px"><label>管理番号</label><input type="text" id="iNo" placeholder="例: A-001"></div>
+      <div class="fg" style="flex:.6;min-width:70px"><label>重さ(kg)</label><input type="number" id="iWt" placeholder="12.5" step="0.1" min="0"></div>
+      <div class="fg" style="flex:.7;min-width:95px"><label>段ボールサイズ</label>
+        <select id="iSz"><option value="">選択</option><option value="60">60サイズ</option><option value="80">80サイズ</option><option value="100">100サイズ</option><option value="120">120サイズ</option><option value="140">140サイズ</option><option value="160">160サイズ</option><option value="170">170サイズ</option></select>
+      </div>
+      <div class="fg" style="flex:.35;min-width:55px"><label>数量</label><input type="number" id="iQty" value="1" min="1" step="1"></div>
+    </div>
+    <div class="fr">
+      <div class="fg" style="flex:3;min-width:140px"><label>メモ（任意）</label><input type="text" id="iMe" placeholder="割れ物注意、2F宛て..."></div>
+      <div style="display:flex;align-items:end"><button class="b bp" id="addBtn">追加</button></div>
+    </div>
+  </div>
+
+  <div class="calc-box">
+    <h2>西濃運輸 入力値（自動計算）</h2>
+    <div class="cg">
+      <div class="ci"><div class="cl">個数</div><div class="cv"><span id="rC">0</span><span class="cu">個</span></div></div>
+      <div class="ci"><div class="cl">総重量</div><div class="cv"><span id="rW">0</span><span class="cu">kg</span></div></div>
+      <div class="ci"><div class="cl">縦</div><div class="cv"><span id="rH">0</span><span class="cu">cm</span></div></div>
+      <div class="ci"><div class="cl">横</div><div class="cv"><span id="rWd">0</span><span class="cu">cm</span></div></div>
+      <div class="ci"><div class="cl">高さ</div><div class="cv"><span id="rD">0</span><span class="cu">cm</span></div></div>
+    </div>
+    <div class="fm"><strong>計算式：</strong>総重量(kg) ÷ 280 = 体積(m³) → 各辺算出<br><span id="fmD"></span></div>
+  </div>
+
+  <div class="top-bar">
+    <span class="cnt" id="lCnt">管理番号: 0件 / 箱: 0個</span>
+    <button class="bcl" id="clrBtn" style="display:none">この日の全削除</button>
+  </div>
+
+  <div id="list"></div>
+</div>
+
+<div id="confirmOverlay" class="confirm-overlay" style="display:none">
+  <div class="confirm-box">
+    <p id="confirmMsg"></p>
+    <div class="confirm-btns">
+      <button class="confirm-cancel" id="confirmNo">キャンセル</button>
+      <button class="confirm-ok" id="confirmYes">削除</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== Storage =====
+var STORAGE_KEY = 'cargo_mgr_data';
+
+function loadAllData() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch(e) { return {}; }
+}
+function saveAllData(allData) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(allData)); } catch(e) {}
+}
+function loadDate(dateStr) {
+  var all = loadAllData();
+  return all[dateStr] || [];
+}
+function saveDate(dateStr, groups) {
+  var all = loadAllData();
+  if (groups.length === 0) { delete all[dateStr]; } else { all[dateStr] = groups; }
+  saveAllData(all);
+}
+
+// ===== Date navigation =====
+var currentDate = new Date();
+function fmtDate(d) {
+  var y = d.getFullYear(), m = ('0'+(d.getMonth()+1)).slice(-2), day = ('0'+d.getDate()).slice(-2);
+  return y + '-' + m + '-' + day;
+}
+function fmtDateJP(d) {
+  var dow = ['日','月','火','水','木','金','土'];
+  return (d.getMonth()+1) + '月' + d.getDate() + '日（' + dow[d.getDay()] + '）';
+}
+function isToday(d) {
+  var t = new Date();
+  return d.getFullYear()===t.getFullYear() && d.getMonth()===t.getMonth() && d.getDate()===t.getDate();
+}
+function setDate(d) {
+  currentDate = d;
+  var label = fmtDateJP(d);
+  if (isToday(d)) label += ' 今日';
+  document.getElementById('dateLabel').textContent = label;
+  document.getElementById('printDate').textContent = fmtDateJP(d) + ' 出荷分';
+  groups = loadDate(fmtDate(d));
+  addingTo = -1; editingBox = null; editingMemo = -1;
+  render();
+}
+function prevDate() { var d = new Date(currentDate); d.setDate(d.getDate()-1); setDate(d); }
+function nextDate() { var d = new Date(currentDate); d.setDate(d.getDate()+1); setDate(d); }
+
+// ===== State =====
+var groups = [];
+var addingTo = -1;
+var editingBox = null;
+var editingMemo = -1;
+
+// ===== Helpers =====
+function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+function szOpts(sel) {
+  var s = ['60','80','100','120','140','160','170'], h = '<option value="">選択</option>';
+  for (var i = 0; i < s.length; i++) h += '<option value="'+s[i]+'"'+(s[i]===sel?' selected':'')+'>'+s[i]+'サイズ</option>';
+  return h;
+}
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, 2000);
+}
+
+// ===== Custom confirm =====
+var pendingConfirm = null;
+function showConfirm(msg, cb) {
+  document.getElementById('confirmMsg').textContent = msg;
+  document.getElementById('confirmOverlay').style.display = 'flex';
+  pendingConfirm = cb;
+}
+document.getElementById('confirmYes').addEventListener('click', function() {
+  document.getElementById('confirmOverlay').style.display = 'none';
+  if (pendingConfirm) { pendingConfirm(); pendingConfirm = null; }
+});
+document.getElementById('confirmNo').addEventListener('click', function() {
+  document.getElementById('confirmOverlay').style.display = 'none';
+  pendingConfirm = null;
+});
+
+// ===== Add item =====
+function addItem() {
+  var no = document.getElementById('iNo').value.trim();
+  var wt = parseFloat(document.getElementById('iWt').value);
+  var sz = document.getElementById('iSz').value;
+  var qty = parseInt(document.getElementById('iQty').value) || 1;
+  var me = document.getElementById('iMe').value.trim();
+  if (!no) { showToast('管理番号を入力してください'); return; }
+  if (isNaN(wt) || wt <= 0) { showToast('重さを入力してください'); return; }
+  if (!sz) { showToast('段ボールサイズを選択してください'); return; }
+
+  var existing = -1;
+  for (var i = 0; i < groups.length; i++) { if (groups[i].no === no) { existing = i; break; } }
+
+  if (existing >= 0) {
+    for (var q = 0; q < qty; q++) groups[existing].boxes.push({ weight: wt, size: sz });
+    if (me && !groups[existing].memo) groups[existing].memo = me;
+  } else {
+    var boxes = [];
+    for (var q = 0; q < qty; q++) boxes.push({ weight: wt, size: sz });
+    groups.push({ no: no, memo: me, boxes: boxes });
+  }
+
+  document.getElementById('iNo').value = '';
+  document.getElementById('iWt').value = '';
+  document.getElementById('iSz').value = '';
+  document.getElementById('iQty').value = '1';
+  document.getElementById('iMe').value = '';
+  document.getElementById('iNo').focus();
+  addingTo = -1; editingBox = null; editingMemo = -1;
+  save(); render();
+  showToast(no + ' を追加しました（' + qty + '箱）');
+}
+
+// ===== Save =====
+function save() { saveDate(fmtDate(currentDate), groups); }
+
+// ===== Calc =====
+function calc() {
+  var totalBoxes = 0, tw = 0;
+  for (var i = 0; i < groups.length; i++) {
+    totalBoxes += groups[i].boxes.length;
+    for (var j = 0; j < groups[i].boxes.length; j++) tw += groups[i].boxes[j].weight;
+  }
+  var rw = Math.round(tw * 10) / 10;
+  var vol = tw / 280;
+  var side = Math.round(Math.cbrt(vol) * 100);
+
+  document.getElementById('sC').textContent = totalBoxes;
+  document.getElementById('sW').textContent = rw;
+  document.getElementById('sH').textContent = side;
+  document.getElementById('sWd').textContent = side;
+  document.getElementById('sD').textContent = side;
+  document.getElementById('rC').textContent = totalBoxes;
+  document.getElementById('rW').textContent = rw;
+  document.getElementById('rH').textContent = side;
+  document.getElementById('rWd').textContent = side;
+  document.getElementById('rD').textContent = side;
+  document.getElementById('fmD').textContent = tw > 0 ? rw+' ÷ 280 = '+vol.toFixed(3)+'m³ → 約 '+side+'cm × '+side+'cm × '+side+'cm' : '';
+  document.getElementById('lCnt').textContent = '管理番号: '+groups.length+'件 / 箱: '+totalBoxes+'個';
+  document.getElementById('clrBtn').style.display = groups.length > 0 ? 'inline-block' : 'none';
+}
+
+// ===== Render =====
+function render() {
+  var el = document.getElementById('list');
+  if (groups.length === 0) {
+    el.innerHTML = '<div class="empty">この日の商品はまだありません</div>';
+    calc(); return;
+  }
+  var html = '';
+  for (var i = 0; i < groups.length; i++) {
+    var g = groups[i];
+    var gw = 0; for (var j = 0; j < g.boxes.length; j++) gw += g.boxes[j].weight;
+    var grw = Math.round(gw * 10) / 10;
+
+    html += '<div class="group"><div class="group-head">';
+    html += '<div><span class="group-title">' + esc(g.no) + '</span>';
+    html += '<div class="group-summary"><span class="gs">箱 '+g.boxes.length+'個</span><span class="gs">計 '+grw+'kg</span></div></div>';
+    html += '<div class="group-actions" style="display:flex;gap:4px"><button class="b bd" data-action="remove-group" data-gi="'+i+'">削除</button></div>';
+    html += '</div><div class="group-body">';
+
+    if (editingMemo === i) {
+      html += '<div class="edit-inline"><textarea id="em-ta" rows="2" style="width:100%;border:1px solid #d3d1c7;border-radius:5px;padding:6px 8px;font-size:12px;font-family:inherit;resize:vertical" placeholder="メモを入力...">'+esc(g.memo)+'</textarea>';
+      html += '<div style="display:flex;gap:4px;justify-content:flex-end;margin-top:4px"><button class="b bg" data-action="cancel-memo">取消</button><button class="b bs" data-action="save-memo" data-gi="'+i+'">保存</button></div></div>';
+    } else if (g.memo) {
+      html += '<div class="group-memo" data-action="edit-memo" data-gi="'+i+'" title="クリックで編集">'+esc(g.memo)+'</div>';
+    } else {
+      html += '<div style="padding:3px 0"><button class="b bg" style="font-size:11px" data-action="edit-memo" data-gi="'+i+'">+ メモ追加</button></div>';
+    }
+
+    for (var j = 0; j < g.boxes.length; j++) {
+      var bx = g.boxes[j];
+      if (editingBox && editingBox.g === i && editingBox.b === j) {
+        html += '<div class="edit-inline"><div style="display:flex;gap:6px;align-items:end;flex-wrap:wrap">';
+        html += '<div class="fg" style="min-width:70px;flex:.5"><label>重さ(kg)</label><input type="number" id="eb-wt" value="'+bx.weight+'" step="0.1" min="0"></div>';
+        html += '<div class="fg" style="min-width:90px;flex:.6"><label>サイズ</label><select id="eb-sz">'+szOpts(bx.size)+'</select></div>';
+        html += '<div style="display:flex;gap:4px;align-items:end"><button class="b bg" data-action="cancel-edit-box">取消</button><button class="b bs" data-action="save-edit-box" data-gi="'+i+'" data-bi="'+j+'">保存</button></div>';
+        html += '</div></div>';
+      } else {
+        html += '<div class="box-row"><span class="box-idx">'+(j+1)+'</span>';
+        html += '<div class="box-badges"><span class="badge bsz">'+bx.size+'サイズ</span><span class="badge bwt">'+bx.weight+'kg</span></div>';
+        html += '<div class="box-actions"><button class="b bg" data-action="edit-box" data-gi="'+i+'" data-bi="'+j+'">編集</button><button class="b bd" data-action="remove-box" data-gi="'+i+'" data-bi="'+j+'">削除</button></div></div>';
+      }
+    }
+
+    if (addingTo === i) {
+      html += '<div class="inline-form"><div style="display:flex;gap:6px;align-items:end;flex-wrap:wrap">';
+      html += '<div class="fg" style="min-width:70px;flex:.5"><label>重さ(kg)</label><input type="number" id="ab-wt" placeholder="kg" step="0.1" min="0"></div>';
+      html += '<div class="fg" style="min-width:90px;flex:.6"><label>サイズ</label><select id="ab-sz">'+szOpts('')+'</select></div>';
+      html += '<div style="display:flex;gap:4px;align-items:end"><button class="b bg" data-action="cancel-add-box">取消</button><button class="b bs" data-action="save-add-box" data-gi="'+i+'">追加</button></div>';
+      html += '</div></div>';
+    } else {
+      html += '<div style="padding:5px 0"><button class="b bg" data-action="add-box-to" data-gi="'+i+'">+ この番号に箱を追加</button></div>';
+    }
+    html += '</div></div>';
+  }
+  el.innerHTML = html;
+  calc();
+}
+
+// ===== Event delegation =====
+document.addEventListener('click', function(e) {
+  var btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  var action = btn.getAttribute('data-action');
+  var gi = parseInt(btn.getAttribute('data-gi'));
+  var bi = parseInt(btn.getAttribute('data-bi'));
+
+  switch (action) {
+    case 'remove-group':
+      showConfirm('「'+groups[gi].no+'」を全て削除しますか？', function() {
+        groups.splice(gi,1); editingBox=null; addingTo=-1; editingMemo=-1;
+        save(); render(); showToast('削除しました');
+      });
+      break;
+    case 'remove-box':
+      if (groups[gi].boxes.length === 1) {
+        showConfirm('「'+groups[gi].no+'」を削除しますか？', function() {
+          groups.splice(gi,1); editingBox=null; addingTo=-1;
+          save(); render(); showToast('削除しました');
+        });
+      } else {
+        groups[gi].boxes.splice(bi,1); editingBox=null;
+        save(); render();
+      }
+      break;
+    case 'edit-box':
+      editingBox={g:gi,b:bi}; addingTo=-1; editingMemo=-1; render();
+      setTimeout(function(){var el=document.getElementById('eb-wt');if(el)el.focus();},50);
+      break;
+    case 'cancel-edit-box':
+      editingBox=null; render(); break;
+    case 'save-edit-box':
+      var wt=parseFloat(document.getElementById('eb-wt').value);
+      var sz=document.getElementById('eb-sz').value;
+      if(isNaN(wt)||wt<=0){showToast('重さを入力してください');return;}
+      if(!sz){showToast('サイズを選択してください');return;}
+      groups[gi].boxes[bi].weight=wt; groups[gi].boxes[bi].size=sz;
+      editingBox=null; save(); render(); showToast('保存しました');
+      break;
+    case 'add-box-to':
+      addingTo=gi; editingBox=null; editingMemo=-1; render();
+      setTimeout(function(){var el=document.getElementById('ab-wt');if(el)el.focus();},50);
+      break;
+    case 'cancel-add-box':
+      addingTo=-1; render(); break;
+    case 'save-add-box':
+      var wt2=parseFloat(document.getElementById('ab-wt').value);
+      var sz2=document.getElementById('ab-sz').value;
+      if(isNaN(wt2)||wt2<=0){showToast('重さを入力してください');return;}
+      if(!sz2){showToast('サイズを選択してください');return;}
+      groups[gi].boxes.push({weight:wt2,size:sz2});
+      addingTo=-1; save(); render(); showToast('箱を追加しました');
+      break;
+    case 'edit-memo':
+      editingMemo=gi; editingBox=null; addingTo=-1; render();
+      setTimeout(function(){var el=document.getElementById('em-ta');if(el)el.focus();},50);
+      break;
+    case 'cancel-memo':
+      editingMemo=-1; render(); break;
+    case 'save-memo':
+      groups[gi].memo=document.getElementById('em-ta').value.trim();
+      editingMemo=-1; save(); render(); showToast('メモを保存しました');
+      break;
+  }
+});
+
+// ===== Top-level buttons =====
+document.getElementById('addBtn').addEventListener('click', addItem);
+document.getElementById('clrBtn').addEventListener('click', function() {
+  if (groups.length === 0) return;
+  showConfirm('この日の全商品を削除しますか？', function() {
+    groups = []; editingBox=null; addingTo=-1; editingMemo=-1;
+    save(); render(); showToast('全削除しました');
+  });
+});
+document.getElementById('prevDate').addEventListener('click', prevDate);
+document.getElementById('nextDate').addEventListener('click', nextDate);
+document.getElementById('printBtn').addEventListener('click', function() { window.print(); });
+
+// Enter key
+document.querySelectorAll('.add-box input, .add-box select').forEach(function(el) {
+  el.addEventListener('keydown', function(e) { if (e.key === 'Enter') addItem(); });
+});
+
+// ===== Init =====
+setDate(new Date());
+
+// ===== PWA Service Worker =====
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+</script>
+</body>
+</html>
